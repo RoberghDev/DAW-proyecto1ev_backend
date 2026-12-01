@@ -77,4 +77,57 @@ const login = async (req, res) => {
     }
 }
 
-module.exports = { nuevoUsuario, login }
+// VER TODOS LOS USUARIOS
+const verTodos = async (req, res) => {
+    
+    try {
+        const usuarios = await Usuario.find()
+
+        logger.info(`Usuarios Controller -> se han encontrado ${usuarios.length} usuarios.`)
+        return res.status(200).send(usuarios)
+
+    } catch (error) {
+        logger.error(`Usuarios Controller -> Error al obtener los usuarios: ${error}`)
+        return res.status(500).send({ mensaje: "error interno del servidor" })
+    }
+
+}
+
+
+// CAMBIAR EL ROL DEL USUARIO
+const cambiarRol = async (req, res) => {
+    const idUsuario = req.params.idUsuario
+    const { rol } = req.body ?? {}
+
+    if (!rol) {
+        logger.error("Usuarios Controller -> no se ha indicado el rol")
+        return res.status(400).send({ mensaje: "el rol es obligatorio" })
+    }
+
+    try {
+        const usuarioActualizado = await Usuario.findByIdAndUpdate(
+            idUsuario,
+            { rol },
+            { new: true, runValidators: true }
+        )
+
+        if (!usuarioActualizado) {
+            logger.error("Usuarios Controller -> usuario no encontrado")
+            return res.status(404).send({ mensaje: "usuario no encontrado" })
+        }
+
+        logger.info("Usuarios Controller -> rol de usuario actualizado con éxito")
+        return res.status(200).send({ mensaje: "usuario actualizado con éxito", usuario: usuarioActualizado })
+
+    } catch (error) {
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            logger.error(`Usuarios Controller -> datos no válidos al cambiar el rol: ${error}`)
+            return res.status(400).send({ mensaje: "id de usuario o rol no válido" })
+        }
+
+        logger.error(`Usuarios Controller -> Error al cambiar el rol: ${error}`)
+        return res.status(500).send({ mensaje: "error interno del servidor" })
+    }
+}
+
+module.exports = { nuevoUsuario, login, cambiarRol, verTodos }

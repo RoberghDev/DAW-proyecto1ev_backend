@@ -1,5 +1,8 @@
 const express = require("express")
-const { nuevoUsuario, login } = require("../controller/usuarios.controller")
+const { verificarUsuarioPorId } = require("../middleware/verificaciones.middleware")
+const { nuevoUsuario, login, cambiarRol, verTodos } = require("../controller/usuarios.controller")
+const { verificarToken } = require("../middleware/autenticacion.middleware")
+const { verificarRol } = require("../middleware/rol.middleware")
 
 const router = express.Router()
 
@@ -124,5 +127,56 @@ router.post("/registro", nuevoUsuario)
  *                 value: Error de configuración del servidor
  */
 router.post("/login", login)
+
+/**
+ * @openapi
+ * /api/usuarios/verTodos:
+ *   get:
+ *     tags:
+ *       - Usuarios
+ *     summary: Lista todos los usuarios
+ *     description: Solo accesible para ADMIN. La contraseña nunca se incluye en la respuesta.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Lista de usuarios (vacía si no hay ninguno)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   _id:
+ *                     type: string
+ *                   nombreUsuario:
+ *                     type: string
+ *                   email:
+ *                     type: string
+ *                   numTlf:
+ *                     type: string
+ *                   rol:
+ *                     type: string
+ *                     enum: [USER, MOD, ADMIN]
+ *       401:
+ *         description: Falta un token válido
+ *       403:
+ *         description: El usuario no tiene permisos para consultar los usuarios
+ *       500:
+ *         description: No se pudieron obtener los usuarios
+ */
+router.get("/verTodos",
+    verificarToken,
+    verificarRol("ADMIN"),
+    verTodos
+)
+
+router.patch("/cambiarRol/:idUsuario",
+    verificarToken,
+    verificarRol("ADMIN"),
+    verificarUsuarioPorId,
+    cambiarRol
+)
 
 module.exports = router

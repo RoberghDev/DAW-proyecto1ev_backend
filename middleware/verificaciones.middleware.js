@@ -6,7 +6,7 @@ const logger = require("../config/logger");
 
 // VERIFICA QUE EL USUARIO ES UN USUARIO REAL.
 const verificarUsuarioPorId = async (req, res, next) => {
-    const idUsuario = req.body?.idUsuario
+    const idUsuario = req.params.idUsuario || req.body?.idUsuario
 
     if (!mongoose.isValidObjectId(idUsuario)) {
         logger.error("Verificar ID Usuario -> verificación engativa del usuario: ID inválido")
